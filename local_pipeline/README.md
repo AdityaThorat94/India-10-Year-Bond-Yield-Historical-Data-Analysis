@@ -29,19 +29,23 @@ Specify a different year and output path:
 python local_pipeline/main.py --year 2025 --output .\data\india_10y_yields_2025.csv
 ```
 
+Each run asks whether to add dates missing from the existing CSV or rewrite the
+requested year from scratch. Update mode preserves rows already in the file
+and adds only dates not present; if the file does not exist yet, it creates it.
+Without `--output`, the CSV is saved under the repository's `data/` directory,
+regardless of the current working directory.
+
 Arguments:
 
 - `--year`: calendar year to fetch (default: `2026`).
-- `--output`: destination CSV (default: `./data/india_10y_yields_2026.csv`,
-  relative to the current working directory).
+- `--output`: destination CSV (default:
+  `<repository>/data/india_10y_yields_<year>.csv`).
 
-The output directory is created automatically. The file is rewritten on each
-successful run with the bars returned for the requested year; it is not an
-append or historical merge operation. TradingView returns only available
-trading bars, so the current year's CSV ends at the latest available session.
-Dates are sorted ascending and duplicate dates are reduced to one row. A
-successful run prints the number of bars and resolved output path. A failure
-prints an error to stderr and exits with status 1.
+The output directory is created automatically. TradingView returns only
+available trading bars, so the current year's CSV ends at the latest available
+session. Dates are sorted ascending and duplicate dates are reduced to one row.
+A successful run prints the number of added or rewritten bars and resolved
+output path. A failure prints an error to stderr and exits with status 1.
 
 ## CSV format
 

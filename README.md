@@ -44,10 +44,13 @@ To choose a different output path:
 python local_pipeline/main.py --year 2025 --output .\data\india_10y_yields_2025.csv
 ```
 
-The output directory is created if needed. The CSV is written through a
-temporary file and atomically replaced after a successful fetch. Each run
-rebuilds the selected year's file from the bars returned by TradingView; it
-does not merge with or append to an existing CSV.
+Each run asks whether to add dates missing from the existing CSV or rewrite
+the requested year from scratch. Update mode preserves rows already in the
+file and adds only dates not present; if the file does not exist yet, it
+creates it. Without `--output`, the output is always saved in this
+repository's `data/` directory, even when the script is launched from a
+different working directory. The CSV is written through a temporary file and
+atomically replaced after a successful fetch.
 
 ### CSV columns
 
