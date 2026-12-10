@@ -48,6 +48,21 @@ class UpdateCsvMissingTests(unittest.TestCase):
             ])
             self.assertEqual(rows[1]["Close"], "6.5")
 
+    def test_existing_duplicate_dates_keep_last_row(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "yields.csv"
+            write_csv_atomic(
+                [bar("2026-01-02", "6.4"), bar("2026-01-02", "6.5")],
+                output,
+            )
+
+            _, added, total = update_csv_missing([bar("2026-01-02", "6.6")], output)
+
+            self.assertEqual((added, total), (0, 1))
+            with output.open(newline="", encoding="utf-8") as csv_file:
+                rows = list(csv.DictReader(csv_file))
+            self.assertEqual(rows[0]["Close"], "6.5")
+
     def test_creates_file_when_updating_a_missing_file(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "new" / "yields.csv"

@@ -18,6 +18,11 @@ def parse_args() -> argparse.Namespace:
         "--output",
         help="Destination CSV path (default: <project>/data/india_10y_yields_<year>.csv).",
     )
+    parser.add_argument(
+        "--update-only",
+        action="store_true",
+        help="Update the existing CSV without prompting or rewriting the year.",
+    )
     return parser.parse_args()
 
 
@@ -39,7 +44,7 @@ def prompt_update_mode() -> bool:
 def main() -> int:
     args = parse_args()
     try:
-        update_existing = prompt_update_mode()
+        update_existing = args.update_only or prompt_update_mode()
         bars = fetch_bond_yields(args.year)
         output_path = args.output or str(
             PROJECT_ROOT / "data" / f"india_10y_yields_{args.year}.csv"
@@ -50,6 +55,7 @@ def main() -> int:
                 f"Added {added} missing bars for {args.year}; "
                 f"{total} bars total in {Path(output).resolve()}"
             )
+            print(f"[CSV_SYNC] added={added} total={total} output={Path(output).resolve()}")
         else:
             output = write_csv_atomic(bars, output_path)
             print(

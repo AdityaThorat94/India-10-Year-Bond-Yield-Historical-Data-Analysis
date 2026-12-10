@@ -47,12 +47,13 @@ def update_csv_missing(
                     raise ValueError(f"{output_path} contains a row without a Date")
                 existing[date] = {column: row[column] for column in COLUMNS}
 
-    added = 0
+    existing_dates = set(existing)
+    added_dates: set[str] = set()
     for bar in bars:
         date = str(bar["Date"])
-        if date not in existing:
+        if date not in existing_dates:
+            added_dates.add(date)
             existing[date] = {column: bar[column] for column in COLUMNS}
-            added += 1
 
     ordered = [existing[date] for date in sorted(existing)]
-    return write_csv_atomic(ordered, output_path), added, len(ordered)
+    return write_csv_atomic(ordered, output_path), len(added_dates), len(ordered)
