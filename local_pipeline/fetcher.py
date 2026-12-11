@@ -2,7 +2,7 @@ import json
 import random
 import re
 import string
-from datetime import datetime
+from datetime import date, datetime, time, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -11,6 +11,18 @@ import websocket
 
 SYMBOL = "TVC:IN10Y"
 IST = ZoneInfo("Asia/Kolkata")
+CLOSE_CUTOFF = time(18, 0)
+
+
+def latest_complete_date(now: datetime | None = None) -> date:
+    current = now or datetime.now(tz=IST)
+    if current.tzinfo is None:
+        raise ValueError("The cutoff time must include a timezone.")
+    current = current.astimezone(IST)
+    cutoff = datetime.combine(current.date(), CLOSE_CUTOFF, tzinfo=IST)
+    if current <= cutoff:
+        return current.date() - timedelta(days=1)
+    return current.date()
 
 
 def _frame(method: str, params: list[Any]) -> str:
@@ -24,6 +36,7 @@ def _session_id(prefix: str) -> str:
 
 
 def fetch_bond_yields(year: int = 2026) -> list[dict[str, Any]]:
+    last_fetchable_date = latest_complete_date()
     chart_session = _session_id("cs_")
     ws = websocket.create_connection(
         "wss://data.tradingview.com/socket.io/websocket",
@@ -81,7 +94,7 @@ def fetch_bond_yields(year: int = 2026) -> list[dict[str, Any]]:
     for item in series:
         values = item["v"]
         timestamp = datetime.fromtimestamp(int(values[0]), tz=IST)
-        if timestamp.year != year:
+        if timestamp.year != year or timestamp.date() > last_fetchable_date:
             continue
         bars.append({
             "Date": timestamp.strftime("%Y-%m-%d"),

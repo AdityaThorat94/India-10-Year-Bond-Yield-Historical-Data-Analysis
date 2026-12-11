@@ -3,6 +3,9 @@
 Fetches daily OHLC bars for TradingView's `TVC:IN10Y` India 10-year
 government bond yield symbol and writes them to a CSV. The default requested
 calendar year is 2026. Timestamps are interpreted in `Asia/Kolkata` (IST).
+Today's daily bar is recorded only after 6:00 p.m. IST. At or before that
+time, today's date is excluded, and update mode removes a same-day row that
+may have been written by an earlier run.
 
 ## Requirements and setup
 
@@ -30,8 +33,9 @@ python local_pipeline/main.py --year 2025 --output .\data\india_10y_yields_2025.
 ```
 
 Each run asks whether to add dates missing from the existing CSV or rewrite the
-requested year from scratch. Update mode preserves rows already in the file
-and adds only dates not present; if the file does not exist yet, it creates it.
+requested year from scratch. Update mode preserves eligible rows already in
+the file and adds only dates not present; dates beyond the 6:00 p.m. IST
+cutoff are removed. If the file does not exist yet, update mode creates it.
 Without `--output`, the CSV is saved under the repository's `data/` directory,
 regardless of the current working directory.
 
@@ -43,7 +47,8 @@ Arguments:
 
 The output directory is created automatically. TradingView returns only
 available trading bars, so the current year's CSV ends at the latest available
-session. Dates are sorted ascending and duplicate dates are reduced to one row.
+session past the 6:00 p.m. IST cutoff. Dates are sorted ascending and duplicate
+dates are reduced to one row.
 A successful run prints the number of added or rewritten bars and resolved
 output path. A failure prints an error to stderr and exits with status 1.
 
@@ -63,13 +68,15 @@ The CSV columns are written in this order:
 ## Implementation
 
 - `fetcher.py` connects to TradingView's data WebSocket, requests daily
-  `TVC:IN10Y` bars, converts timestamps to IST, filters to the requested year,
-  and sorts and deduplicates the results.
+  `TVC:IN10Y` bars, converts timestamps to IST, filters to the requested year
+  and latest date past 6:00 p.m. IST, then sorts and deduplicates the results.
 - `storage.py` writes columns in the documented order using a temporary file
-  followed by atomic replacement.
+  followed by atomic replacement and removes dates beyond the cutoff in update
+  mode.
 - `main.py` parses the command-line arguments and coordinates fetching and
   writing.
-- `requirements.txt` contains the Python WebSocket client dependency.
+- `requirements.txt` contains the Python WebSocket client and Windows IANA
+  time-zone database dependencies.
 
 The older Investing.com scraper and forecasting scripts in the repository are
 separate and are not called by this module.

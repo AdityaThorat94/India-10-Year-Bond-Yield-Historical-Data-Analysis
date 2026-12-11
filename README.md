@@ -14,6 +14,7 @@ year 2026. Data is selected and dated in India Standard Time (IST).
 
 - Python 3.10 or newer
 - Internet access to TradingView's data WebSocket
+- `tzdata` supplies the IANA time-zone database required by `zoneinfo` on Windows
 
 ### Install and run on Windows
 
@@ -64,19 +65,21 @@ atomically replaced after a successful fetch.
 | `Updated_At` | Time the fetch ran, ISO-8601 with IST offset |
 
 Rows are sorted chronologically and duplicate dates are reduced to one row.
-Only dates for which TradingView has returned bars are present; the current
-year's file will therefore contain available data through the latest returned
-trading session, not future trading days.
+Only dates for which TradingView has returned bars and that are past 6:00 p.m.
+IST are present. The current date remains excluded through 6:00 p.m. and
+becomes eligible immediately afterward. Update mode also removes any
+same-day row recorded by an earlier run before the cutoff.
 
 ### Module files
 
 - `local_pipeline/fetcher.py` opens the TradingView WebSocket, requests daily
-  history, and filters bars to the requested year.
-- `local_pipeline/storage.py` writes the CSV using the canonical column order
-  and an atomic replacement.
+  history, and filters bars to the requested year and the latest date past the
+  6:00 p.m. IST cutoff.
+- `local_pipeline/storage.py` writes the CSV using the canonical column order,
+  removes dates beyond the cutoff in update mode, and atomically replaces it.
 - `local_pipeline/main.py` provides the command-line interface, reports the
   output path and row count, and returns a non-zero exit status on failure.
-- `local_pipeline/requirements.txt` lists the module's third-party dependency.
+- `local_pipeline/requirements.txt` lists the module's third-party dependencies.
 - `local_pipeline/README.md` contains module-specific setup and usage details.
 
 ## Existing files and older analysis scripts

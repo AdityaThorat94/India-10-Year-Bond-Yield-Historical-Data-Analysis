@@ -1,6 +1,7 @@
 import csv
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 from unittest.mock import patch
 
@@ -62,6 +63,25 @@ class UpdateCsvMissingTests(unittest.TestCase):
             with output.open(newline="", encoding="utf-8") as csv_file:
                 rows = list(csv.DictReader(csv_file))
             self.assertEqual(rows[0]["Close"], "6.5")
+
+    def test_removes_existing_and_incoming_rows_after_cutoff_date(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "yields.csv"
+            write_csv_atomic(
+                [bar("2026-01-01", "6.4"), bar("2026-01-02", "6.5")],
+                output,
+            )
+
+            _, added, total = update_csv_missing(
+                [bar("2026-01-02", "6.6")],
+                output,
+                max_date=date(2026, 1, 1),
+            )
+
+            self.assertEqual((added, total), (0, 1))
+            with output.open(newline="", encoding="utf-8") as csv_file:
+                rows = list(csv.DictReader(csv_file))
+            self.assertEqual([row["Date"] for row in rows], ["2026-01-01"])
 
     def test_creates_file_when_updating_a_missing_file(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

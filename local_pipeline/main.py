@@ -2,7 +2,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from fetcher import fetch_bond_yields
+from fetcher import fetch_bond_yields, latest_complete_date
 from storage import update_csv_missing, write_csv_atomic
 
 
@@ -50,7 +50,11 @@ def main() -> int:
             PROJECT_ROOT / "data" / f"india_10y_yields_{args.year}.csv"
         )
         if update_existing:
-            output, added, total = update_csv_missing(bars, output_path)
+            output, added, total = update_csv_missing(
+                bars,
+                output_path,
+                max_date=latest_complete_date(),
+            )
             print(
                 f"Added {added} missing bars for {args.year}; "
                 f"{total} bars total in {Path(output).resolve()}"

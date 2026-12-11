@@ -1,5 +1,6 @@
 import csv
 import os
+from datetime import date
 from pathlib import Path
 from typing import Any, Iterable, Mapping
 
@@ -27,6 +28,7 @@ def write_csv_atomic(
 def update_csv_missing(
     bars: Iterable[Mapping[str, object]],
     output: str | os.PathLike[str],
+    max_date: date | None = None,
 ) -> tuple[Path, int, int]:
     output_path = Path(output)
     existing: dict[str, dict[str, Any]] = {}
@@ -42,18 +44,24 @@ def update_csv_missing(
                     f"{output_path} does not contain the expected CSV columns"
                 )
             for row in reader:
-                date = row["Date"]
-                if not date:
+                row_date = row["Date"]
+                if not row_date:
                     raise ValueError(f"{output_path} contains a row without a Date")
-                existing[date] = {column: row[column] for column in COLUMNS}
+                parsed_date = date.fromisoformat(row_date)
+                if max_date is not None and parsed_date > max_date:
+                    continue
+                existing[row_date] = {column: row[column] for column in COLUMNS}
 
     existing_dates = set(existing)
     added_dates: set[str] = set()
     for bar in bars:
-        date = str(bar["Date"])
-        if date not in existing_dates:
-            added_dates.add(date)
-            existing[date] = {column: bar[column] for column in COLUMNS}
+        bar_date = str(bar["Date"])
+        parsed_date = date.fromisoformat(bar_date)
+        if max_date is not None and parsed_date > max_date:
+            continue
+        if bar_date not in existing_dates:
+            added_dates.add(bar_date)
+            existing[bar_date] = {column: bar[column] for column in COLUMNS}
 
     ordered = [existing[date] for date in sorted(existing)]
     return write_csv_atomic(ordered, output_path), len(added_dates), len(ordered)
